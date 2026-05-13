@@ -2,7 +2,7 @@
   "name": "stool",
   "displayName": "Stool",
   "description": "Binary conversion, checksum tools, and encoding converter",
-  "version": "0.0.22",
+  "version": "0.0.25",
   "publisher": "liuzhifeng",
   "engines": {
     "vscode": "^1.90.0"

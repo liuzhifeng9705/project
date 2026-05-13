@@ -89,6 +89,10 @@ legend {
   grid-template-columns: 80px 1fr auto auto;
 }
 
+.row-inputs.calc-row {
+  grid-template-columns: 100px 1fr auto auto;
+}
+
 .row-inputs.glyph-row {
   grid-template-columns: 80px 180px 100px 140px;
 }
@@ -165,6 +169,17 @@ textarea {
 .row-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+.calc-keypad {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(48px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.calc-keypad .btn-3d {
+  min-width: 0;
 }
 
 .glyph-mode-row {

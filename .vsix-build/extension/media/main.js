@@ -39,6 +39,12 @@
     binInput: document.getElementById("bin-input"),
     decInput: document.getElementById("dec-input"),
     hexInput: document.getElementById("hex-input"),
+    calcExpression: document.getElementById("calc-expression"),
+    calcResult: document.getElementById("calc-result"),
+    calcEval: document.getElementById("calc-eval"),
+    calcClear: document.getElementById("calc-clear"),
+    calcApply: document.getElementById("calc-apply"),
+    calcButtons: document.querySelectorAll("[data-calc]"),
     clearBin: document.getElementById("clear-bin"),
     clearDec: document.getElementById("clear-dec"),
     clearHex: document.getElementById("clear-hex"),
@@ -86,6 +92,7 @@
 
   setupTabs();
   setupBaseConversion();
+  setupProgrammerCalculator();
   setupChecksum();
   setupEncoding();
   setupHexBin();
@@ -130,6 +137,290 @@
       state.value = 0;
       renderBase();
     });
+  }
+
+  /**
+   * 计算器运算符定义（中文注释）：
+   * precedence：优先级（数值越大优先级越高）
+   * assoc：结合性（left/right）
+   * arity：参数个数（1 或 2）
+   * fn：BigInt 运算实现
+   */
+  const calculatorOperators = {
+    "|": { precedence: 1, assoc: "left", arity: 2, fn: (a, b) => a | b },
+    "^": { precedence: 2, assoc: "left", arity: 2, fn: (a, b) => a ^ b },
+    "&": { precedence: 3, assoc: "left", arity: 2, fn: (a, b) => a & b },
+    "<<": {
+      precedence: 4,
+      assoc: "left",
+      arity: 2,
+      fn: (a, b) => {
+        if (b < 0n) {
+          throw new Error("位移值不能为负数");
+        }
+        return a << b;
+      }
+    },
+    ">>": {
+      precedence: 4,
+      assoc: "left",
+      arity: 2,
+      fn: (a, b) => {
+        if (b < 0n) {
+          throw new Error("位移值不能为负数");
+        }
+        return a >> b;
+      }
+    },
+    "+": { precedence: 5, assoc: "left", arity: 2, fn: (a, b) => a + b },
+    "-": { precedence: 5, assoc: "left", arity: 2, fn: (a, b) => a - b },
+    "*": { precedence: 6, assoc: "left", arity: 2, fn: (a, b) => a * b },
+    "/": {
+      precedence: 6,
+      assoc: "left",
+      arity: 2,
+      fn: (a, b) => {
+        if (b === 0n) {
+          throw new Error("除数不能为 0");
+        }
+        return a / b;
+      }
+    },
+    "%": {
+      precedence: 6,
+      assoc: "left",
+      arity: 2,
+      fn: (a, b) => {
+        if (b === 0n) {
+          throw new Error("取模除数不能为 0");
+        }
+        return a % b;
+      }
+    },
+    "u+": { precedence: 7, assoc: "right", arity: 1, fn: (a) => a },
+    "u-": { precedence: 7, assoc: "right", arity: 1, fn: (a) => -a },
+    "~": { precedence: 7, assoc: "right", arity: 1, fn: (a) => ~a }
+  };
+
+  /**
+   * 绑定“计算机”区的按钮、输入与写回逻辑。
+   * @returns {void} 无返回值
+   */
+  function setupProgrammerCalculator() {
+    // 小键盘输入：点击后把符号写入表达式输入框
+    elements.calcButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const symbol = button.getAttribute("data-calc") || "";
+        if (symbol === "back") {
+          elements.calcExpression.value = elements.calcExpression.value.slice(0, -1);
+          return;
+        }
+        elements.calcExpression.value += symbol;
+      });
+    });
+
+    elements.calcEval.addEventListener("click", () => {
+      evaluateCalculatorExpressionAndRender();
+    });
+    elements.calcExpression.addEventListener("keydown", (e) => commitOnEnter(e, evaluateCalculatorExpressionAndRender));
+    elements.calcClear.addEventListener("click", () => {
+      elements.calcExpression.value = "";
+      elements.calcResult.value = "";
+    });
+    elements.calcApply.addEventListener("click", () => {
+      // 与“计算”行为一致：点击后立即计算并同步到进制转换
+      evaluateCalculatorExpressionAndRender();
+    });
+  }
+
+  /**
+   * 计算表达式并刷新“结果”显示框。
+   * @returns {bigint | null} 计算成功返回 BigInt，失败返回 null
+   */
+  function evaluateCalculatorExpressionAndRender() {
+    const expression = String(elements.calcExpression.value || "").trim();
+    if (!expression) {
+      elements.calcResult.value = "";
+      return 0n;
+    }
+    try {
+      // 先转逆波兰式，再用 BigInt 计算，避免浮点误差
+      const rpn = toCalculatorRpn(expression);
+      const valueBig = evaluateCalculatorRpn(rpn);
+      elements.calcResult.value = `${valueBig.toString(10)} (0x${valueBig.toString(16).toUpperCase()})`;
+      // 计算成功后立即同步到进制转换，超位自动保留低位
+      state.value = truncateBigIntByBitWidth(valueBig, state.bitWidth);
+      renderBase();
+      return valueBig;
+    } catch (error) {
+      // 错误信息统一用 ASCII，避免在部分环境出现乱码
+      elements.calcResult.value = `ERROR: ${String(error.message || error)}`;
+      return null;
+    }
+  }
+
+  /**
+   * 将表达式字符串分词为数字、括号与运算符。
+   * @param {string} expression - 原始表达式
+   * @returns {string[]} 分词数组
+   */
+  function tokenizeCalculatorExpression(expression) {
+    const tokens = [];
+    let index = 0;
+    // 按顺序扫描表达式并拆分 token
+    while (index < expression.length) {
+      const current = expression[index];
+      if (/\s/.test(current)) {
+        index += 1;
+        continue;
+      }
+      const matched = /^(0x[0-9a-fA-F]+|(?:\d+(?:\.\d*)?|\.\d+)|<<|>>|[()+\-*/%&|^~])/.exec(expression.slice(index));
+      if (!matched) {
+        throw new Error(`存在无效字符: ${current}`);
+      }
+      tokens.push(matched[1]);
+      index += matched[1].length;
+    }
+    return tokens;
+  }
+
+  /**
+   * 将中缀表达式转换为逆波兰表达式（Shunting-yard）。
+   * @param {string} expression - 中缀表达式
+   * @returns {string[]} 逆波兰 token 数组
+   */
+  function toCalculatorRpn(expression) {
+    const tokens = tokenizeCalculatorExpression(expression);
+    const output = [];
+    const stack = [];
+    let prevType = "start";
+    // 逐 token 处理优先级、括号和一元操作符
+    tokens.forEach((token) => {
+      if (/^(0x[0-9a-fA-F]+|(?:\d+(?:\.\d*)?|\.\d+))$/.test(token)) {
+        output.push(token);
+        prevType = "number";
+        return;
+      }
+      if (token === "(") {
+        stack.push(token);
+        prevType = "(";
+        return;
+      }
+      if (token === ")") {
+        while (stack.length && stack[stack.length - 1] !== "(") {
+          output.push(stack.pop());
+        }
+        if (!stack.length) {
+          throw new Error("括号不匹配");
+        }
+        stack.pop();
+        prevType = ")";
+        return;
+      }
+      let operatorToken = token;
+      if ((token === "+" || token === "-") && prevType !== "number" && prevType !== ")") {
+        operatorToken = token === "+" ? "u+" : "u-";
+      }
+      const currentOperator = calculatorOperators[operatorToken];
+      if (!currentOperator) {
+        throw new Error(`不支持的运算符: ${token}`);
+      }
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        if (top === "(") {
+          break;
+        }
+        const topOperator = calculatorOperators[top];
+        if (!topOperator) {
+          break;
+        }
+        const shouldPop = (currentOperator.assoc === "left" && currentOperator.precedence <= topOperator.precedence)
+          || (currentOperator.assoc === "right" && currentOperator.precedence < topOperator.precedence);
+        if (!shouldPop) {
+          break;
+        }
+        output.push(stack.pop());
+      }
+      stack.push(operatorToken);
+      prevType = "operator";
+    });
+    while (stack.length) {
+      const top = stack.pop();
+      if (top === "(" || top === ")") {
+        throw new Error("括号不匹配");
+      }
+      output.push(top);
+    }
+    return output;
+  }
+
+  /**
+   * 执行逆波兰表达式，得到 BigInt 结果。
+   * @param {string[]} rpnTokens - 逆波兰 token
+   * @returns {bigint} 计算结果
+   */
+  function evaluateCalculatorRpn(rpnTokens) {
+    const stack = [];
+    // 逐 token 入栈/出栈并执行操作
+    rpnTokens.forEach((token) => {
+      if (/^(0x[0-9a-fA-F]+|(?:\d+(?:\.\d*)?|\.\d+))$/.test(token)) {
+        // 小数 token 按需求忽略小数部分后再参与运算
+        stack.push(parseNumericTokenToBigInt(token));
+        return;
+      }
+      const operator = calculatorOperators[token];
+      if (!operator) {
+        throw new Error(`无效 token: ${token}`);
+      }
+      if (operator.arity === 1) {
+        if (stack.length < 1) {
+          throw new Error("表达式不完整");
+        }
+        const a = stack.pop();
+        stack.push(operator.fn(a));
+        return;
+      }
+      if (stack.length < 2) {
+        throw new Error("表达式不完整");
+      }
+      const b = stack.pop();
+      const a = stack.pop();
+      stack.push(operator.fn(a, b));
+    });
+    if (stack.length !== 1) {
+      throw new Error("表达式不完整");
+    }
+    return stack[0];
+  }
+
+  /**
+   * 将数字 token 转为 BigInt：支持 0x 十六进制与十进制小数（截断小数部分）。
+   * @param {string} token - 数字 token
+   * @returns {bigint} 转换后的 BigInt
+   */
+  function parseNumericTokenToBigInt(token) {
+    // 十六进制直接按整数字面量转换
+    if (/^0x[0-9a-fA-F]+$/.test(token)) {
+      return BigInt(token);
+    }
+    // 十进制小数按“忽略小数”处理：取小数点前部分，空值视为 0
+    const integerPart = token.split(".")[0];
+    const normalized = (integerPart === "") ? "0" : integerPart;
+    return BigInt(normalized);
+  }
+
+  /**
+   * 按位宽截断 BigInt 值，仅保留低位并返回 Number。
+   * @param {bigint} valueBig - 原始 BigInt
+   * @param {number} bitWidth - 位宽（8/16/32）
+   * @returns {number} 截断后的无符号数值
+   */
+  function truncateBigIntByBitWidth(valueBig, bitWidth) {
+    const widthBig = BigInt(bitWidth);
+    const mask = (1n << widthBig) - 1n;
+    // 仅保留低 bitWidth 位，高位全部丢弃
+    const normalized = valueBig & mask;
+    return Number(normalized);
   }
 
   function renderBase() {

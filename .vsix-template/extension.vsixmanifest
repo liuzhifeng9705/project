@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Id="liuzhifeng.stool" Version="0.0.22" Language="en-US" Publisher="liuzhifeng" />
+    <Identity Id="liuzhifeng.stool" Version="0.0.25" Language="en-US" Publisher="liuzhifeng" />
     <DisplayName>Stool</DisplayName>
     <Description xml:space="preserve">Binary conversion, checksum tools, and encoding converter.</Description>
     <Tags>stool,binary,checksum,encoding,tools</Tags>

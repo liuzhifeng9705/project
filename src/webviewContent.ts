@@ -56,6 +56,47 @@ export function getWebviewContent(webview: vscode.Webview, extensionUri: vscode.
           <button id="clear-hex" class="btn-3d">-</button>
         </div>
       </fieldset>
+      <fieldset class="group-box">
+        <legend>&#x8BA1;&#x7B97;&#x673A;</legend>
+        <div class="row-inputs calc-row">
+          <label>&#x8868;&#x8FBE;&#x5F0F;:</label>
+          <input id="calc-expression" type="text" placeholder="&#x652F;&#x6301; + - * / % &amp; | ^ ~ &lt;&lt; &gt;&gt; ( ) &#x548C; 0x.. &#x6574;&#x6570;" />
+          <button id="calc-eval" class="btn-3d">&#x8BA1;&#x7B97;</button>
+          <button id="calc-clear" class="btn-3d">&#x6E05;&#x7A7A;</button>
+        </div>
+        <div class="row-inputs calc-row">
+          <label>&#x7ED3;&#x679C;:</label>
+          <input id="calc-result" type="text" readonly />
+          <button id="calc-apply" class="btn-3d">&#x5199;&#x5165;&#x8FDB;&#x5236;</button>
+          <span></span>
+        </div>
+        <div class="calc-keypad">
+          <button class="btn-3d" data-calc="(">(</button>
+          <button class="btn-3d" data-calc=")">)</button>
+          <button class="btn-3d" data-calc="&lt;&lt;">&lt;&lt;</button>
+          <button class="btn-3d" data-calc="&gt;&gt;">&gt;&gt;</button>
+          <button class="btn-3d" data-calc="&amp;">&amp;</button>
+          <button class="btn-3d" data-calc="|">|</button>
+          <button class="btn-3d" data-calc="^">^</button>
+          <button class="btn-3d" data-calc="~">~</button>
+          <button class="btn-3d" data-calc="7">7</button>
+          <button class="btn-3d" data-calc="8">8</button>
+          <button class="btn-3d" data-calc="9">9</button>
+          <button class="btn-3d" data-calc="/">/</button>
+          <button class="btn-3d" data-calc="4">4</button>
+          <button class="btn-3d" data-calc="5">5</button>
+          <button class="btn-3d" data-calc="6">6</button>
+          <button class="btn-3d" data-calc="*">*</button>
+          <button class="btn-3d" data-calc="1">1</button>
+          <button class="btn-3d" data-calc="2">2</button>
+          <button class="btn-3d" data-calc="3">3</button>
+          <button class="btn-3d" data-calc="-">-</button>
+          <button class="btn-3d" data-calc="0">0</button>
+          <button class="btn-3d" data-calc="%">%</button>
+          <button class="btn-3d" data-calc="+">+</button>
+          <button class="btn-3d" data-calc="back">&#x232B;</button>
+        </div>
+      </fieldset>
     </section>
 
     <section class="tab-page" id="tab-checksum">

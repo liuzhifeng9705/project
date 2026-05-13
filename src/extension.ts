@@ -134,7 +134,7 @@ function openOrRevealPanel(context: vscode.ExtensionContext): void {
     return;
   }
 
-  panelRef = vscode.window.createWebviewPanel("stoolPanel", "Stool Tool", vscode.ViewColumn.One, {
+  panelRef = vscode.window.createWebviewPanel("stoolPanel", "Stool", vscode.ViewColumn.One, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, "media")]
