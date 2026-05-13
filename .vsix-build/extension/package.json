@@ -1,0 +1,43 @@
+{
+  "name": "stool",
+  "displayName": "Stool",
+  "description": "Binary conversion, checksum tools, and encoding converter",
+  "version": "0.0.22",
+  "publisher": "liuzhifeng",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:stool.openPanel",
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "stool.openPanel",
+        "title": "Open Stool Tool Panel",
+        "category": "Stool"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package:vsix": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.17",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.6.1",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "iconv-lite": "^0.6.3",
+    "utf7": "^1.0.2"
+  }
+}

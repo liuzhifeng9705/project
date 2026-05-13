@@ -1,0 +1,12 @@
+**/.vscode/**
+**/.cursor/**
+**/.git/**
+**/.github/**
+**/src/**
+**/*.map
+**/*.ts
+**/tsconfig.json
+**/node_modules/.cache/**
+**/agent-tools/**
+terminals/**
+agent-transcripts/**
